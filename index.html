@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Эко-сайт — навигатор добрых дел</title>
+  <style>
+    :root {
+      --bg: #f4f8f5;
+      --card: #ffffff;
+      --ink: #17261c;
+      --muted: #526658;
+      --green: #1f6f43;
+      --green-soft: #e3f2e8;
+      --border: #d5e4da;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 20px 16px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: .92rem; margin: 4px 0 0; }
+    button {
+      font: inherit; cursor: pointer; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--ink);
+      min-height: 44px; padding: 8px 14px;
+    }
+    button.primary { background: var(--green); color: #fff; border-color: var(--green); }
+    button.active { background: var(--green-soft); border-color: var(--green); font-weight: 600; }
+    .menu {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    @media (max-width: 560px) { .menu { grid-template-columns: 1fr; } }
+    .nav-card {
+      text-align: left; padding: 14px 16px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px;
+    }
+    .nav-card strong { display: block; font-size: 1.05rem; }
+    .nav-card span { color: var(--muted); font-size: .88rem; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+    .item {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 10px; background: #fcfdfb;
+    }
+    .item-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .route-link {
+      display: inline-block; margin-top: 8px; color: var(--green);
+      font-weight: 600; text-decoration: none; font-size: .9rem;
+    }
+    .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Эко-сайт: помощь природе в два клика</h1>
+        <p class="sub" id="geo-status">Геолокация не включена — показаны примеры по Москве</p>
+      </div>
+      <button id="geo-btn">📍 Рядом со мной</button>
+    </header>
+
+    <nav class="menu" aria-label="Разделы">
+      <button class="nav-card active" data-sec="recycle">
+        <strong>01. Адреса переработки</strong>
+        <span>Пластик, батарейки, стекло, одежда</span>
+      </button>
+      <button class="nav-card" data-sec="shelters">
+        <strong>02. Список приютов</strong>
+        <span>Актуальные нужды и контакты</span>
+      </button>
+      <button class="nav-card" data-sec="tips">
+        <strong>03. Эко-советы</strong>
+        <span>Короткие привычки на каждый день</span>
+      </button>
+      <button class="nav-card" data-sec="volunteer">
+        <strong>04. Для волонтёров</strong>
+        <span>Пошаговый старт и чек-лист</span>
+      </button>
+    </nav>
+
+    <main class="panel" id="app"></main>
+  </div>
+
+  <script>
+    const DATA = {
+      recycle: [
+        { name: "Экоцентр «Сборка»", fractions: ["plastic", "glass", "batteries"], address: "ул. Малая Семёновская, д. 12", hours: "11:00–21:00", lat: 55.788, lon: 37.706 },
+        { name: "Пункт приёма у парка", fractions: ["batteries", "clothes"], address: "Комсомольский пр-т, д. 28", hours: "09:00–20:00", lat: 55.727, lon: 37.584 },
+        { name: "Экоточка «Зелёный круг»", fractions: ["plastic", "glass", "clothes"], address: "ул. Сущёвская, д. 21", hours: "10:00–20:00", lat: 55.786, lon: 37.603 }
+      ],
+      shelters: [
+        { name: "Приют «Хвостатый дом»", type: "Собаки и кошки", address: "ш. Энтузиастов, д. 44", phone: "+7 (900) 123-45-67", needs: "Влажные корма, впитывающие пелёнки, ветошь", lat: 55.758, lon: 37.768 },
+        { name: "Котокафе-приют «Мурлыка»", type: "Кошки", address: "ул. Покровка, д. 19", phone: "+7 (900) 765-43-21", needs: "Наполнитель, переноски, средства для уборки", lat: 55.759, lon: 37.651 }
+      ],
+      tips: [
+        { title: "Сдайте батарейки в спецбокс", desc: "Одна батарейка загрязняет тяжёлыми металлами до 20 м² почвы — накопите горсть и отнесите в пункт приёма.", effect: "Защита почвы и грунтовых вод" },
+        { title: "Ополаскивайте тару перед сдачей", desc: "Чистые пластик и стекло без остатков пищи не портят партию вторсырья и не привлекают запахи.", effect: "Выше процент переработки" },
+        { title: "Берите многоразовую кружку", desc: "Свой стакан сокращает поток одноразовой упаковки с пластиковой крышкой.", effect: "Меньше бытового мусора" }
+      ],
+      steps: [
+        "Свяжитесь с координатором заранее и уточните правила карантина и график.",
+        "Подберите удобную одежду и закрытую обувь по погоде.",
+        "Уточните список актуальных нужд, чтобы привезти действительно нужное.",
+        "Следуйте технике безопасности при общении с животными и сортировке."
+      ]
+    };
+
+    const FRACTIONS = {
+      all: "Все фракции",
+      batteries: "Батарейки",
+      plastic: "Пластик",
+      glass: "Стекло",
+      clothes: "Одежда"
+    };
+
+    let state = { sec: "recycle", fraction: "all", userGeo: null, tipIdx: 0, checked: {} };
+    const app = document.getElementById("app");
+
+    const distKm = (a, b) => {
+      const R = 6371, toRad = x => x * Math.PI / 180;
+      const dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+      return (2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))).toFixed(1);
+    };
+
+    const routeUrl = (lat, lon, addr) =>
+      lat && lon ? `https://yandex.ru/maps/?rtext=~${lat},${lon}&rtt=mt` : `https://yandex.ru/maps/?text=${encodeURIComponent(addr)}`;
+
+    const withDist = list => list
+      .map(x => ({ ...x, dist: state.userGeo ? Number(distKm(state.userGeo, x)) : null }))
+      .sort((a, b) => (a.dist ?? 9999) - (b.dist ?? 9999));
+
+    function render() {
+      document.querySelectorAll(".nav-card").forEach(b => b.classList.toggle("active", b.dataset.sec === state.sec));
+
+      if (state.sec === "recycle") {
+        const items = withDist(DATA.recycle).filter(p => state.fraction === "all" || p.fractions.includes(state.fraction));
+        app.innerHTML = `
+          <h2>Адреса переработки</h2>
+          <div class="chips">${Object.entries(FRACTIONS).map(([k, v]) =>
+            `<button class="chip ${state.fraction === k ? "active" : ""}" data-frac="${k}">${v}</button>`
+          ).join("")}</div>
+          ${items.map(p => `
+            <div class="item">
+              <div class="item-head"><span>${p.name}</span><span>${p.dist !== null ? p.dist + " км" : p.hours}</span></div>
+              <div class="muted">${p.address} · ${p.hours}</div>
+              <a class="route-link" target="_blank" rel="noopener" href="${routeUrl(p.lat, p.lon, p.address)}">Построить маршрут →</a>
+            </div>
+          `).join("")}
+        `;
+        app.querySelectorAll("[data-frac]").forEach(btn => btn.onclick = () => { state.fraction = btn.dataset.frac; render(); });
+      }
+
+      if (state.sec === "shelters") {
+        app.innerHTML = `<h2>Приюты рядом</h2>` + withDist(DATA.shelters).map(s => `
+          <div class="item">
+            <div class="item-head"><span>${s.name}</span><span class="muted">${s.type}${s.dist !== null ? " · " + s.dist + " км" : ""}</span></div>
+            <div class="muted">${s.address} · Тел.: ${s.phone}</div>
+            <p style="margin:8px 0 4px"><strong>Нужно сейчас:</strong> ${s.needs}</p>
+            <a class="route-link" target="_blank" rel="noopener" href="${routeUrl(s.lat, s.lon, s.address)}">Маршрут до приюта →</a>
+          </div>
+        `).join("");
+      }
+
+      if (state.sec === "tips") {
+        const tip = DATA.tips[state.tipIdx % DATA.tips.length];
+        app.innerHTML = `
+          <h2>Эко-совет на сегодня</h2>
+          <div class="item">
+            <div class="item-head"><span>${tip.title}</span><span class="muted">${tip.effect}</span></div>
+            <p style="margin:8px 0 0">${tip.desc}</p>
+          </div>
+          <button class="primary" id="next-tip">Следующий совет</button>
+        `;
+        document.getElementById("next-tip").onclick = () => { state.tipIdx++; render(); };
+      }
+
+      if (state.sec === "volunteer") {
+        app.innerHTML = `<h2>Первый шаг волонтёра</h2>` + DATA.steps.map((step, i) => `
+          <label class="check">
+            <input type="checkbox" ${state.checked[i] ? "checked" : ""} data-step="${i}" />
+            <span><strong>Шаг ${i + 1}.</strong> ${step}</span>
+          </label>
+        `).join("");
+        app.querySelectorAll("[data-step]").forEach(cb => cb.onchange = () => { state.checked[cb.dataset.step] = cb.checked; });
+      }
+    }
+
+    document.querySelectorAll(".nav-card").forEach(btn => btn.onclick = () => { state.sec = btn.dataset.sec; render(); });
+    document.getElementById("geo-btn").onclick = () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        state.userGeo = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        document.getElementById("geo-status").textContent = "Координаты определены — объекты отсортированы по расстоянию";
+        render();
+      }, () => {
+        document.getElementById("geo-status").textContent = "Не удалось получить геолокацию — показан общий список";
+      });
+    };
+
+    render();
+  </script>
+</body>
+</html>
